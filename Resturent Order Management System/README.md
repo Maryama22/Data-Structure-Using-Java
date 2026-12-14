@@ -1,119 +1,82 @@
-Restaurant Order Management System
+# Restaurant Order Management System
 
-A console-based Java application that manages restaurant orders using a FIFO queue built from a linked list. Orders are added at the rear and processed from the front, in the order they arrived.
+## 1. Overview & Purpose
 
-Features
+The **Restaurant Order Management System** is a single-file Java application built to model how customer orders enter, wait in line, get inspected, get searched, get processed, and get cleared in a restaurant environment. Instead of using Java's built-in queue classes or a fixed-size array, the system implements a generic **`LinkedQueue<T>`** backed by a singly linked list with explicit `front` and `rear` references.
 
-• Add a new order with a unique Order ID, customer name, food, and price
-• Display all pending orders
-• Display the first order (front of the queue)
-• Display the last order (rear of the queue)
-• Process the first order (remove it from the queue)
-• Count the number of orders
-• Search for an order by ID
-• Show the remaining orders with their total value
-• Clear all orders
-• Input validation for IDs and prices
+At the heart of the system is the **FIFO (First-In, First-Out)** queue discipline:
+* **Arrival at the Rear:** Every new customer order is placed at the end (`rear`) of the queue so that customers are served fairly in the exact order they arrived.
+* **Service at the Front:** The kitchen or cashier processes the oldest waiting order at the beginning (`front`) of the queue and removes it once processed.
+* **Direct In-Code Execution:** Orders are added directly in `main` using `addOrder(...)` without requiring `Scanner` input or a graphical interface, making execution immediate, predictable, and easy to verify.
 
-Project Structure
+---
 
-The project uses a single file:
+## 2. System Architecture & Classes
 
-RestaurantQueue.java
+The entire program resides in **`RestaurantOrderSystem.java`** (with no package declaration) and is organized into three clearly separated components:
 
-The file contains three classes:
+* **`Order` Class**
+  * Stores immutable fields for each order: `id` (`int`), `name` (`String` for customer name), `food` (`String` for food item), and `price` (`double`).
+  * Initializes all four attributes through a parameterized constructor and exposes clean read access via `getId()`, `getName()`, `getFood()`, and `getPrice()`.
+* **`LinkedQueue<T>` Class**
+  * Uses a private static generic inner class `Node<T>` containing `data` and a pointer `next` to the following node.
+  * Tracks queue state using `front` (oldest element), `rear` (newest element), and `size` (total number of queued items).
+  * Provides core queue operations (`enqueue`, `dequeue`, `peekFront`, `peekRear`, `isEmpty`, `size`, `clear`) plus `toList()` to iterate over elements from `front` to `rear` without mutating the queue.
+* **`RestaurantOrderSystem` Class**
+  * Holds a static `LinkedQueue<Order>` instance and provides formatting (`formatPrice`) as well as business-level operations (`addOrder`, `displayAll`, `displayFirst`, `displayLast`, `processFirst`, `searchOrder`, `totalValue`, `remainingOrdersSummary`, and `clearAll`).
+  * Runs a complete end-to-end demonstration inside `main` covering order creation, inspection, counting, searching, processing, remaining summary, and clearing.
 
-Class	Description
-Order	Stores the details of one order: ID, customer name, food, and price
-LinkedQueue<T>	A generic FIFO queue implemented with linked nodes
-RestaurantQueue	The main class with the console menu and the program logic
+---
 
-Note: The public class RestaurantQueue must be saved in a file named RestaurantQueue.java. Java requires this exact match.
+## 3. FIFO Linked-List Mechanics
 
-Requirements
+Understanding how `front`, `rear`, and `size` change during operations is essential to verifying why the queue behaves properly in edge cases:
 
-• Java 8 or newer
-• A terminal, or an IDE such as IntelliJ IDEA, Eclipse, or VS Code
+### Enqueue (`enqueue(T item)`)
+1. Allocates a new `Node<T>` holding `item` with `next = null`.
+2. If `rear == null` (the queue is currently empty), sets both `front` and `rear` to `newNode`.
+3. Otherwise, links the current `rear.next = newNode` and updates `rear = newNode`.
+4. Increments `size` by `1`.
 
-How to Run
+### Dequeue (`dequeue()`)
+1. Checks `isEmpty()`; if empty, throws an `IllegalStateException("Queue is empty")`.
+2. Saves `front.data` in `data` and advances `front = front.next`.
+3. If `front` becomes `null` (meaning the last remaining item was removed), sets `rear = null` so no stale tail reference remains.
+4. Decrements `size` by `1` and returns `data`.
 
-Using the terminal:
+### Peeking, Counting, and Clearing
+* `peekFront()` and `peekRear()` safely return `null` when empty, or the element at `front` / `rear` when non-empty, without removing any node.
+* `isEmpty()` returns `size == 0`, and `size()` returns the current element count in constant time.
+* `clear()` detaches all nodes by setting `front = null`, `rear = null`, and `size = 0`.
 
-javac RestaurantQueue.java
-java RestaurantQueue
+---
 
-Using an IDE: Open RestaurantQueue.java and click Run.
+## 4. Supported Operations & Workflow
 
-Menu
+| Operation | Method(s) Used | Behavior & Effect on Queue |
+| :--- | :--- | :--- |
+| **Add Order** | `addOrder(...)` -> `queue.enqueue(...)` | Creates an `Order`, appends it at `rear`, increments `size`, and prints confirmation. |
+| **Display All Orders** | `displayAll()` -> `queue.toList()` | Lists every order from `front` to `rear` with formatted price (`$0.00`), or reports none if empty. |
+| **Display First Order** | `displayFirst()` -> `queue.peekFront()` | Shows the order currently at the `front` without removing it. |
+| **Display Last Order** | `displayLast()` -> `queue.peekRear()` | Shows the order currently at the `rear` without removing it. |
+| **Count Orders** | `queue.size()` | Prints the total number of orders currently waiting in the queue. |
+| **Search Order (ID)** | `searchOrder(int id)` -> `queue.toList()` | Scans queued orders for a matching `id` and displays it or reports that it was not found. |
+| **Process First Order** | `processFirst()` -> `queue.dequeue()` | Removes and returns the `front` order (`FIFO`) and prints what was processed and removed. |
+| **Remaining Orders** | `remainingOrdersSummary()` | Prints remaining `Count`, `Total value` (`totalValue()`), and the remaining order list. |
+| **Clear All Orders** | `clearAll()` -> `queue.clear()` | Removes all orders from the queue and resets `size` to `0`. |
 
-1. Add order
-2. Display all orders
-3. Display first order
-4. Display last order
-5. Process first order
-6. Count orders
-7. Search order (ID)
-8. Remaining orders (count and total value)
-9. Clear all orders
-0. Exit
+---
 
-Example Usage
+## 5. Time & Space Complexity
 
-Choose: 1
-Order ID: 100
-Customer name: maryan
-Food: pizza
-Price: 10
-Order 100 has been added.
+Let $n$ be the number of orders currently stored in `LinkedQueue<T>`:
 
-Choose: 1
-Order ID: 102
-Customer name: asiya
-Food: burger
-Price: 8
-Order 102 has been added.
+* **`enqueue` / `addOrder`**: **O(1)** time because insertion happens directly at `rear`; **O(1)** extra space per node.
+* **`dequeue` / `processFirst`**: **O(1)** time because removal happens directly at `front`; **O(1)** extra space.
+* **`peekFront` / `peekRear` / `isEmpty` / `size`**: **O(1)** time and **O(1)** space.
+* **`displayAll` / `searchOrder` / `totalValue` / `toList`**: **O(n)** time because each node from `front` to `rear` is visited once; `toList()` uses **O(n)** temporary list space.
+* **`clear` / `clearAll`**: **O(1)** time to reset `front`, `rear`, and `size` (eligible nodes are reclaimed by Java's garbage collector).
+* **Overall Queue Storage**: **O(n)** space proportional to the number of active orders.
 
-Choose: 5
-Processing: 100 - pizza
+---
 
-Choose: 3
-First order: 100 | maryan | pizza | $10.00
-
-How It Works
-
-Queue (FIFO)
-
-LinkedQueue keeps two references:
-
-• front points to the first order, which is the next one to be processed.
-• rear points to the last order, where new orders are added.
-Operation	What happens	Method
-Add an order	A new node is linked after rear	enqueue()
-Process an order	The node at front is removed	dequeue()
-View the first or last order	Reads front or rear without removing anything	peekFront(), peekRear()
-List all orders	Copies the nodes into an ArrayList for display or search	toList()
-
-Order IDs
-
-Each order needs a unique positive integer ID. The user enters it when adding an order, and the program rejects IDs that are zero, negative, or already in the queue.
-
-Input Validation
-
-• readId() accepts only positive integers that are not already in use.
-• readPrice() accepts only numbers that are zero or greater.
-• Invalid menu choices show an error message and return to the menu.
-
-Limitations
-
-• Orders are stored in memory only, so they are lost when the program closes.
-• Processed orders are removed and cannot be recovered.
-
-Possible Improvements
-
-• Save orders to a file or database.
-• Add a graphical user interface (Swing or JavaFX).
-• Show the list of processed orders.
-
-Author
-
-Maryan Abdi Hussein
